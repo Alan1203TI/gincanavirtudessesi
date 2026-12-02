@@ -1,0 +1,14 @@
+export const TEAMS = [
+ ['gentileza','Gentileza','#f9a8d4','Gentilene'],['gratidao','Gratidão','#ffc268','Gratidoso'],['honestidade','Honestidade','#89d4fa','Honestícia'],['humildade','Humildade','#b6a1ed','Humildoso'],['justica','Justiça','#a7dc6d','Justissauro'],['respeito','Respeito','#fc9289','Respeitor'],['solidariedade','Solidariedade','#73e3d1','Solidari']
+].map(([id,name,color,mascot])=>({id,name,color,mascot}));
+export const ACTIVITIES = ['Caracterização da equipe','Grito de Guerra','Standart','Torcida','Paródia','Contextualizando a virtude — Relato','Contextualizando a virtude — Foto ou vídeo','Contextualizando a virtude — Impacto nas pessoas','Poesia','Tangran','Cubo mágico','Fura balão','Passa ou repassa','Relâmpago 1','Relâmpago 2','Relâmpago 3','Relâmpago 4','Relâmpago 5','Relâmpago 6','Desafio Solidário 1','Desafio Solidário 2'].map((name,i)=>({id:'p'+String(i+1).padStart(2,'0'),name,max:10}));
+export const JUDGES = ['arbitro1','arbitro2','arbitro3'];
+export function emptyState(){return {scores:{},extras:{},audit:[],settings:{confirmed:false,includeExtras:false,closed:false,active:'p01',disabled:[]},timer:{duration:300000,remaining:300000,running:false,endsAt:null,title:'Prepare a sua equipe'},reveal:null};}
+export function activeActivities(state){return ACTIVITIES.filter(a=>!state.settings.disabled?.includes(a.id));}
+export function scoreKey(team,activity,judge){return `${team}_${activity}_${judge}`;}
+export function activityResult(state,team,activity){let total=0,count=0;for(const j of JUDGES){const v=state.scores[scoreKey(team,activity,j)]?.value;if(Number.isInteger(v)&&v>=1&&v<=10){total+=v;count++;}}return {total,count};}
+export function ranking(state){const acts=activeActivities(state);const list=TEAMS.map(t=>{let total=0,count=0;for(const a of acts){const v=activityResult(state,t.id,a.id);total+=v.total;count+=v.count;}const extra=Number(state.extras[t.id]?.value)||0;return {...t,total:Math.round((total+(state.settings.includeExtras?extra:0))*100)/100,judged:total,extra,count};}).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'pt-BR'));list.forEach((t,i)=>{t.position=i&&t.total===list[i-1].total?list[i-1].position:i+1;});return list;}
+export function completion(state){return ranking(state).reduce((n,t)=>n+t.count,0);}
+export function remaining(timer,now=Date.now()){return timer.running?Math.max(0,timer.endsAt-now):timer.remaining;}
+export function formatTime(ms){const s=Math.ceil(Math.max(0,ms)/1000);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
+export function validateScore(team,activity,judge,value){if(!TEAMS.some(t=>t.id===team)||!ACTIVITIES.some(a=>a.id===activity)||!JUDGES.includes(judge)||!Number.isInteger(value)||value<1||value>10)throw Error('Selecione uma nota inteira entre 1 e 10.');}
